@@ -34,8 +34,8 @@ docker run --rm -p 8080:8080 \
 ## Deploy to Cloud Run
 
 ```bash
-PROJECT_ID=<your-project-id>
-REGION=<your-region>
+PROJECT_ID=project-fec0c39a-f0ab-432a-834
+REGION=us-central1
 SERVICE_NAME=financial-advisor
 
 # Optional: enable the required APIs
@@ -46,6 +46,21 @@ gcloud artifacts repositories create financial-advisor-repo \
   --repository-format=docker \
   --location=$REGION \
   --project=$PROJECT_ID
+
+gcloud projects add-iam-policy-binding objectViewer \
+    --member="serviceAccount:507989925687-compute@developer.gserviceaccount.com" \
+    --role="roles/storage.objectViewer"
+
+gcloud projects add-iam-policy-binding 507989925687 \
+    --member="serviceAccount:507989925687-compute@developer.gserviceaccount.com" \
+    --role="roles/logging.logWriter"
+
+  gcloud projects add-iam-policy-binding project-fec0c39a-f0ab-432a-834     --member="serviceAccount:507989925687-compute@developer.gserviceaccount.com"     --role="roles/artifactregistry.writer"
+
+gcloud projects add-iam-policy-binding project-fec0c39a-f0ab-432a-834 \
+    --member="serviceAccount:507989925687-compute@developer.gserviceaccount.com" \
+    --role="roles/aiplatform.user"
+
 
 gcloud builds submit --tag $REGION-docker.pkg.dev/$PROJECT_ID/financial-advisor-repo/$SERVICE_NAME \
   --project=$PROJECT_ID
