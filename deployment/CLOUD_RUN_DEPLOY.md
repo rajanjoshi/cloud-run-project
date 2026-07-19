@@ -36,7 +36,7 @@ docker run --rm -p 8080:8080 \
 ```bash
 PROJECT_ID=project-fec0c39a-f0ab-432a-834
 REGION=us-central1
-SERVICE_NAME=financial-advisor
+SERVICE_NAME=financial-advisor:1.0.0
 
 # Optional: enable the required APIs
 # gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
