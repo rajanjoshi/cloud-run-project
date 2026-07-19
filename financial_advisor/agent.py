@@ -14,17 +14,35 @@
 
 """Financial coordinator: provide reasonable investment strategies."""
 
+import os
+from dotenv import load_dotenv
+load_dotenv()
+MODEL = os.environ.get("gemini_model")
+a2ui_enabled = os.environ.get("a2ui_enabled", "false").lower() == "true"
 from google.adk.agents import LlmAgent
 from google.adk.tools.agent_tool import AgentTool
-
-from . import prompt
+from a2ui.adk.send_a2ui_to_client_toolset import SendA2uiToClientToolset
+from a2ui.schema.manager import A2uiSchemaManager
+from a2ui.basic_catalog.provider import BasicCatalog
 from .sub_agents.data_analyst import data_analyst_agent
 from .sub_agents.execution_analyst import execution_analyst_agent
 from .sub_agents.risk_analyst import risk_analyst_agent
 from .sub_agents.trading_analyst import trading_analyst_agent
+from .a2ui_utils import a2ui_callback, get_instruction
 
-MODEL = "gemini-2.5-pro"
+schema_manager = A2uiSchemaManager(
+    version="0.8",
+    catalogs=[BasicCatalog.get_config("0.8")],
+)
 
+a2ui_catalog = schema_manager.get_selected_catalog()
+a2ui_toolset = SendA2uiToClientToolset(
+    a2ui_enabled=True,
+    a2ui_catalog=a2ui_catalog,
+    a2ui_examples=schema_manager.load_examples(a2ui_catalog),
+)
+
+instruction = get_instruction(a2ui_enabled, schema_manager)    
 
 financial_coordinator = LlmAgent(
     name="financial_coordinator",
@@ -35,14 +53,16 @@ financial_coordinator = LlmAgent(
         "analyze a market ticker, develop trading strategies, define "
         "execution plans, and evaluate the overall risk."
     ),
-    instruction=prompt.FINANCIAL_COORDINATOR_PROMPT,
+    instruction=instruction,
     output_key="financial_coordinator_output",
     tools=[
         AgentTool(agent=data_analyst_agent),
         AgentTool(agent=trading_analyst_agent),
         AgentTool(agent=execution_analyst_agent),
         AgentTool(agent=risk_analyst_agent),
+        a2ui_toolset,
     ],
+    after_model_callback=a2ui_callback if a2ui_enabled else None,
 )
 
 root_agent = financial_coordinator

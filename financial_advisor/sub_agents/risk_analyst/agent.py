@@ -3,13 +3,14 @@
 """Risk Analysis Agent for providing the final risk evaluation"""
 
 from google.adk import Agent
-
+import os
+from dotenv import load_dotenv
+load_dotenv()
 from . import prompt
 
-MODEL = "gemini-2.5-pro"
 
 risk_analyst_agent = Agent(
-    model=MODEL,
+    model=os.environ.get("gemini_model"),
     name="risk_analyst_agent",
     instruction=prompt.RISK_ANALYST_PROMPT,
     output_key="final_risk_assessment_output",
