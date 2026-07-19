@@ -66,7 +66,7 @@ gcloud builds submit --tag $REGION-docker.pkg.dev/$PROJECT_ID/financial-advisor-
   --project=$PROJECT_ID
 
 # Deploy to Cloud Run
-gcloud run deploy $SERVICE_NAME \
+gcloud run deploy financial-advisor \
   --image $REGION-docker.pkg.dev/$PROJECT_ID/financial-advisor-repo/$SERVICE_NAME \
   --platform managed \
   --region $REGION \

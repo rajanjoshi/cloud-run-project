@@ -15,10 +15,17 @@
 """Financial coordinator: provide reasonable investment strategies."""
 
 import os
+from pathlib import Path
 from dotenv import load_dotenv
-load_dotenv()
-MODEL = os.environ.get("gemini_model")
-a2ui_enabled = os.environ.get("a2ui_enabled", "false").lower() == "true"
+dotenv_path = Path(__file__).resolve().parents[1] / ".env"
+if dotenv_path.exists():
+    load_dotenv(dotenv_path=dotenv_path)
+
+def getenv_env(name: str, default: str | None = None) -> str | None:
+    return os.environ.get(name) or os.environ.get(name.upper()) or os.environ.get(name.lower()) or default
+
+MODEL = getenv_env("gemini_model", "gemini-3-flash-preview")
+a2ui_enabled = getenv_env("a2ui_enabled", "false").lower() == "true"
 from google.adk.agents import LlmAgent
 from google.adk.tools.agent_tool import AgentTool
 from a2ui.adk.send_a2ui_to_client_toolset import SendA2uiToClientToolset
