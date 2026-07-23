@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from typing import Any
 
@@ -111,7 +112,7 @@ def get_instruction(a2ui_enabled, schema_manager):
     if a2ui_enabled:
         instruction = schema_manager.generate_system_prompt(
         role_description=(
-            prompt.FINANCIAL_COORDINATOR_PROMPT
+            os.getenv("GCP_EXPERT_SYSTEM_PROMPT")
         ),
         workflow_description=(
             "Analyze the user's request and return structured UI when appropriate."
@@ -128,5 +129,6 @@ def get_instruction(a2ui_enabled, schema_manager):
         include_examples=True
     )
     else:
-        instruction = prompt.GCP_EXPERT_COORDINATOR_PROMPT
+        instruction = os.getenv("GCP_EXPERT_SYSTEM_PROMPT")
+        
     return instruction
