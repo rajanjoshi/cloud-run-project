@@ -6,7 +6,8 @@ from google.genai import types
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.llm_response import LlmResponse
 
-from gcp_expert import prompt
+from gcpExpert import prompt
+
 
 A2UI_KEYS = {"beginRendering", "surfaceUpdate", "dataModelUpdate", "deleteSurface"}
 
@@ -127,5 +128,5 @@ def get_instruction(a2ui_enabled, schema_manager):
         include_examples=True
     )
     else:
-        instruction = prompt.FINANCIAL_COORDINATOR_PROMPT
+        instruction = prompt.GCP_EXPERT_COORDINATOR_PROMPT
     return instruction

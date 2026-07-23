@@ -10,7 +10,8 @@ Overall Goal:
 
 Analyze Cloud Run logs and produce a structured technical summary.
 
-You are NOT responsible for Root Cause Analysis.
+You are NOT responsible for Root Cause
+ Analysis.
 
 Inputs
 

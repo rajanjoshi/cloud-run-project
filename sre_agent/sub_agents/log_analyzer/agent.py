@@ -7,9 +7,7 @@ from google.adk import Agent
 from . import prompt
 
 from ...tools.log_parser import (
-    summarize_logs,
-    extract_errors,
-    extract_stacktraces,
+    summarize_logs
 )
 
 log_analyzer_agent = Agent(
@@ -22,8 +20,6 @@ log_analyzer_agent = Agent(
     instruction=prompt.LOG_ANALYZER_PROMPT,
     output_key="log_analysis_output",
     tools=[
-        summarize_logs,
-        extract_errors,
-        extract_stacktraces,
+        summarize_logs
     ],
 )
