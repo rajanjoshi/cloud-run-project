@@ -36,7 +36,23 @@ try:
     log_analyzer_agent = Agent(
         model=model_name,
         name="log_analyzer_agent",
-        instruction="analyzes the log file and generate html report by calling summarize_logs tool",
+        instruction="""
+                Analyze the Cloud Run logs by invoking the summarize_logs tool.
+
+                The summarize_logs tool returns the complete HTML report.
+
+                Return the HTML exactly as returned by the tool.
+
+                Do not summarize it.
+
+                Do not modify it.
+
+                Do not wrap it in Markdown.
+
+               Do not add explanations before or after the HTML.
+
+               Return only the HTML.
+               """,
         tools=[
             summarize_logs,
         ],
