@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 PROMPT_ENV = "LOG_ANALYZER_PROMPT"
 PROJECT_ID = os.environ["PROJECT_ID"]
 LOG_BUCKET = os.environ["LOG_BUCKET"]
-LOCATION = os.environ["LOCATION"]
+LOCATION = "global"
 GEMINI_MODEL = os.environ["GEMINI_MODEL"]
 
 LOG_FILE = "logs/log.txt"
@@ -45,13 +45,13 @@ def get_bucket():
     return storage_client.bucket(LOG_BUCKET)
 
 
-def read_log_file() -> str:
+def read_log_file(file: str) -> str:
     """
     Read the log file from Cloud Storage.
     """
     logger.info(f"Downloading log file from GCS path: gs://{LOG_BUCKET}/{LOG_FILE}")
     try:
-        blob = get_bucket().blob(LOG_FILE)
+        blob = get_bucket().blob(file)
         log_content = blob.download_as_text()
         logger.info(f"Successfully downloaded log file. Total character length: {len(log_content)}")
         return log_content
@@ -104,7 +104,7 @@ def analyze_log_with_gemini() -> dict:
     
     try:
         # Step 1: Read and format prompt
-        log_data = read_log_file()
+        log_data = read_log_file(LOG_FILE)
         prompt_text = load_prompt_template().format(log_txt=log_data)
         
         # Step 2: Query Gemini

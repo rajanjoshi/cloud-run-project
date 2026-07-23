@@ -27,6 +27,7 @@ from a2ui.adk.send_a2ui_to_client_toolset import SendA2uiToClientToolset
 from a2ui.schema.manager import A2uiSchemaManager
 from a2ui.basic_catalog.provider import BasicCatalog
 from .sub_agents.log_analyzer import log_analyzer_agent
+from .tools.report_tools import read_log_file
 from .a2ui_utils import a2ui_callback, get_instruction
 
 schema_manager = A2uiSchemaManager(
@@ -54,6 +55,7 @@ sre_coordinator = LlmAgent(
     instruction=instruction,
     tools=[
         AgentTool(agent=log_analyzer_agent),
+        read_log_file,
         a2ui_toolset,
     ],   # <-- THIS COMMA IS REQUIRED
     after_model_callback=a2ui_callback if a2ui_enabled else None,

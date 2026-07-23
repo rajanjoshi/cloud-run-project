@@ -36,7 +36,7 @@ try:
     log_analyzer_agent = Agent(
         model=model_name,
         name="log_analyzer_agent",
-        instruction="analyzes the log file and generate html report by calling summarize_logs tool",
+        instruction="analyzes the log file from GCS bucket /log folder and generate html report by calling summarize_logs tool",
         tools=[
             summarize_logs,
         ],
