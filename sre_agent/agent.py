@@ -27,8 +27,7 @@ from a2ui.adk.send_a2ui_to_client_toolset import SendA2uiToClientToolset
 from a2ui.schema.manager import A2uiSchemaManager
 from a2ui.basic_catalog.provider import BasicCatalog
 from .sub_agents.log_analyzer import log_analyzer_agent
-from .tools.report_tools import read_log_file
-from .a2ui_utils import a2ui_callback, get_instruction
+from .tools.report_tools import read_log_file, read_report_file
 
 schema_manager = A2uiSchemaManager(
     version="0.8",
@@ -43,22 +42,17 @@ a2ui_toolset = SendA2uiToClientToolset(
     a2ui_examples=schema_manager.load_examples(a2ui_catalog),
 )
 
-instruction = get_instruction(a2ui_enabled, schema_manager)
+instruction = os.getenv("LOG_ANALYZER_SYSTEM_PROMPT")
 
 sre_coordinator = LlmAgent(
     name="sre_coordinator",
     model=MODEL,
-    description=(
-        "Agent to retrieve execution logs, analyze failures, perform "
-        "root cause analysis, and generate remediation recommendations."
-    ),
     instruction=instruction,
     tools=[
         AgentTool(agent=log_analyzer_agent),
         read_log_file,
-        a2ui_toolset,
+        read_report_file
     ],   # <-- THIS COMMA IS REQUIRED
-    after_model_callback=a2ui_callback if a2ui_enabled else None,
 )
 
 root_agent = sre_coordinator

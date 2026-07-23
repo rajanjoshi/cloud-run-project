@@ -45,27 +45,42 @@ def get_bucket():
     return storage_client.bucket(LOG_BUCKET)
 
 
-def read_log_file(file: str) -> str:
+def read_log_file(file: str = LOG_FILE) -> str:
     """
     Read the log file from Cloud Storage.
     """
-    logger.info(f"Downloading log file from GCS path: gs://{LOG_BUCKET}/{LOG_FILE}")
+    logger.info(f"Downloading log file from GCS path: gs://{LOG_BUCKET}/{file}")
     try:
         blob = get_bucket().blob(file)
         log_content = blob.download_as_text()
         logger.info(f"Successfully downloaded log file. Total character length: {len(log_content)}")
         return log_content
     except Exception as e:
-        logger.error(f"Failed to read log file gs://{LOG_BUCKET}/{LOG_FILE}: {str(e)}", exc_info=True)
+        logger.error(f"Failed to read log file gs://{LOG_BUCKET}/{file}: {str(e)}", exc_info=True)
         raise
 
+def read_report_file(file: str = REPORT_FILE) -> str:
+    """
+    Read the report file from Cloud Storage.
+    """
+    logger.info(f"Downloading report file from GCS path: gs://{LOG_BUCKET}/{file}")
+    try:
+        blob = get_bucket().blob(file)
+        report_content = blob.download_as_text()
+        logger.info(f"Successfully downloaded report file. Total character length: {len(report_content)}")
+        return report_content
+    except Exception as e:
+        logger.error(f"Failed to read report file gs://{LOG_BUCKET}/{file}: {str(e)}", exc_info=True)
+        raise
 
 def upload_html_report(response: str) -> dict:
     """
     Upload the generated HTML report to Cloud Storage.
     """
-    gcs_uri = f"gs://{LOG_BUCKET}/{REPORT_FILE}"
-    logger.info(f"Uploading generated HTML report to GCS path: {gcs_uri}")
+    # Clickable Google Cloud Console URL for the specific file
+    gcs_link = f"https://storage.cloud.google.com/{PROJECT_ID}/{REPORT_FILE}"
+    
+    logger.info(f"Uploading generated HTML report. View target: {gcs_link}")
     
     try:
         blob = get_bucket().blob(REPORT_FILE)
@@ -77,11 +92,12 @@ def upload_html_report(response: str) -> dict:
         return {
             "status": "SUCCESS",
             "report_name": REPORT_FILE,
-            "gcs_uri": gcs_uri,
+            "report_url": gcs_link,
         }
     except Exception as e:
-        logger.error(f"Failed to upload HTML report to {gcs_uri}: {str(e)}", exc_info=True)
+        logger.error(f"Failed to upload HTML report to GCS bucket {LOG_BUCKET}: {str(e)}", exc_info=True)
         raise
+
 
 
 def get_genai_client() -> genai.Client:
@@ -104,7 +120,7 @@ def analyze_log_with_gemini() -> str:
 
     try:
         # Step 1: Read and format prompt
-        log_data = read_log_file()
+        log_data = read_log_file(LOG_FILE)
         prompt_text = load_prompt_template().format(log_txt=log_data)
 
         logger.info("Sending analysis request to Gemini model: %s", GEMINI_MODEL)
@@ -124,8 +140,11 @@ def analyze_log_with_gemini() -> str:
         logger.info("Returning generated HTML to agent.")
 
         return {
-             **upload_result,
-             "html": response.text,
+            "status": "SUCCESS",
+            "report_name": upload_result["report_name"],
+            "report_url": upload_result["report_url"],
+            "html_content": response.text,
+
         }
 
     except Exception as e:
