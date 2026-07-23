@@ -96,31 +96,42 @@ def get_genai_client() -> genai.Client:
     )
 
 
-def analyze_log_with_gemini() -> dict:
+def analyze_log_with_gemini() -> str:
     """
     Analyze Cloud Run logs using Gemini and upload the HTML report.
     """
     logger.info("Starting Cloud Run log analysis pipeline via Gemini.")
-    
+
     try:
         # Step 1: Read and format prompt
-        log_data = read_log_file(LOG_FILE)
+        log_data = read_log_file()
         prompt_text = load_prompt_template().format(log_txt=log_data)
-        
-        # Step 2: Query Gemini
-        logger.info(f"Sending analysis request to Gemini model: {GEMINI_MODEL}")
+
+        logger.info("Sending analysis request to Gemini model: %s", GEMINI_MODEL)
+
         client = get_genai_client()
+
         response = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt_text,
         )
+
         logger.info("Received successful generation response from Gemini.")
-        
-        # Step 3: Upload results
-        result = upload_html_report(response.text)
-        logger.info("Log analysis pipeline execution finished successfully.")
-        return result
-        
+
+        # Upload for persistence
+        upload_result = upload_html_report(response.text)
+
+        logger.info("Returning generated HTML to agent.")
+
+        return {
+             **upload_result,
+             "html": response.text,
+        }
+
     except Exception as e:
-        logger.critical(f"Log analysis pipeline failed to complete: {str(e)}", exc_info=True)
+        logger.critical(
+            "Log analysis pipeline failed: %s",
+            str(e),
+            exc_info=True,
+        )
         raise
