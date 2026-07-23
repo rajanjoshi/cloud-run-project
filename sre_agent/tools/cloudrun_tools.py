@@ -1,25 +1,17 @@
-"""Cloud Run tools."""
+import os
+from google.cloud import storage
 
 
-def get_cloud_run_execution(process_name: str, execution_id: str):
-    """
-    Retrieve Cloud Run execution details.
-    """
-
-    return {
-        "process_name": process_name,
-        "execution_id": execution_id,
-        "status": "SUCCESS",
-    }
+def read_log_file(bucket_name: str) -> str:
+    client = storage.Client()
+    bucket = client.bucket(bucket_name)
+    blob = bucket.blob("logs/log.txt")
+    return blob.download_as_text()
 
 
-def get_cloud_run_logs(process_name: str, execution_id: str):
-    """
-    Retrieve Cloud Run logs.
-    """
+def get_cloud_run_logs(service_name: str, region: str):
+    bucket_name = os.environ["LOG_BUCKET"]  # e.g. "my-gcp-bucket"
 
-    return {
-        "process_name": process_name,
-        "execution_id": execution_id,
-        "logs": [],
-    }
+    logs = read_log_file(bucket_name)
+
+    return logs

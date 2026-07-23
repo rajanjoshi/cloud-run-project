@@ -1,10 +1,20 @@
-"""Log parsing tools."""
+from google.cloud import storage
+import os
 
 
-def summarize_logs(logs: list):
-    """
-    Generate a summary of the retrieved logs.
-    """
+def read_log_file():
+    client = storage.Client()
+
+    bucket = client.bucket(os.environ["LOG_BUCKET"])
+    blob = bucket.blob("logs/log.txt")
+
+    return blob.download_as_text().splitlines()
+
+
+
+def summarize_logs(logs: list = None):
+    if logs is None:
+        logs = read_log_file()
 
     return {
         "total_logs": len(logs),
@@ -12,10 +22,9 @@ def summarize_logs(logs: list):
     }
 
 
-def extract_errors(logs: list):
-    """
-    Extract ERROR log entries.
-    """
+def extract_errors(logs: list = None):
+    if logs is None:
+        logs = read_log_file()
 
     errors = []
 
@@ -29,10 +38,10 @@ def extract_errors(logs: list):
     }
 
 
-def extract_stacktraces(logs: list):
-    """
-    Extract Java stack traces.
-    """
+
+def extract_stacktraces(logs: list = None):
+    if logs is None:
+        logs = read_log_file()
 
     stacktraces = []
 
