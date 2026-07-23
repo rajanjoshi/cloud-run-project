@@ -78,7 +78,7 @@ def upload_html_report(response: str) -> dict:
     Upload the generated HTML report to Cloud Storage.
     """
     # Clickable Google Cloud Console URL for the specific file
-    gcs_link = f"https://storage.cloud.google.com/{PROJECT_ID}/{REPORT_FILE}"
+    gcs_link = f"https://storage.cloud.google.com/{PROJECT_ID}/{REPORT_FILE}?authuser=2"
     
     logger.info(f"Uploading generated HTML report. View target: {gcs_link}")
     
