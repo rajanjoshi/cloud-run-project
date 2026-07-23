@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from typing import Any
 
@@ -109,24 +110,24 @@ def a2ui_callback(
 def get_instruction(a2ui_enabled, schema_manager):
     if a2ui_enabled:
         instruction = schema_manager.generate_system_prompt(
-            role_description=(
-                prompt.SRE_COORDINATOR_PROMPT
-            ),
-            workflow_description=(
-                "Analyze Cloud Run execution requests, retrieve logs, coordinate specialist agents, and return structured UI when appropriate."
-            ),
-            ui_description=(
-                "Use cards for execution summaries, timelines for log events, "
-                "tables for errors, icons for severity, and buttons for drill-down actions. "
-                "Do NOT use markdown formatting in text values. "
-                "Use the usageHint property for heading levels instead. "
-                "Respond ONLY with the A2UI JSON array. "
-                "Put all explanations into Text components."
-            ),
-            include_schema=True,
-            include_examples=True,
-        )
+        role_description=(
+            os.getenv("SYSTEM_PROMPT")
+        ),
+        workflow_description=(
+            "Analyze the user's request and return structured UI when appropriate."
+        ),
+        ui_description=(
+            "Use cards for resource summaries, rows and columns for comparisons, "
+            "icons for status indicators, and buttons for drill-down actions. "
+            "Do NOT use markdown formatting in text values. Use the usageHint "
+            "property for heading levels instead. "
+            "Respond ONLY with the A2UI JSON array. Do NOT include any text "
+            "outside the JSON. Put all explanations into Text components."
+        ),
+        include_schema=True,
+        include_examples=True
+    )
     else:
-        instruction = prompt.SRE_COORDINATOR_PROMPT
-
+        instruction = os.getenv("SYSTEM_PROMPT")
+        
     return instruction

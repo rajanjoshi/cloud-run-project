@@ -1,88 +1,126 @@
 import os
-from pathlib import Path
+import logging
 
 from google import genai
 from google.cloud import storage
 
+from ..sub_agents.log_analyzer import prompt
+
+# Configure logger for this module
+logger = logging.getLogger(__name__)
 
 PROMPT_ENV = "LOG_ANALYZER_PROMPT"
+PROJECT_ID = os.environ["PROJECT_ID"]
+LOG_BUCKET = os.environ["LOG_BUCKET"]
+LOCATION = os.environ["LOCATION"]
+GEMINI_MODEL = os.environ["GEMINI_MODEL"]
+
+LOG_FILE = "logs/log.txt"
+REPORT_FILE = "reports/log_analysis_report.html"
+
+logger.info(f"Initializing storage client for project: {PROJECT_ID}")
+storage_client = storage.Client(project=PROJECT_ID)
 
 
 def load_prompt_template() -> str:
     """
     Load prompt from environment variable first.
-    If not present, load from prompts/log_analyzer_prompt.txt.
+    If not present, load from prompt.py.
     """
-
+    logger.debug("Attempting to load prompt template.")
     env_prompt = os.getenv(PROMPT_ENV)
-
     if env_prompt:
+        logger.info(f"Loaded prompt template from environment variable '{PROMPT_ENV}'.")
         return env_prompt
+        
+    logger.info("Environment variable empty. Falling back to local prompt.py.")
+    return prompt.LOG_ANALYZER_PROMPT
 
-    prompt_file = (
-        Path(__file__).resolve().parent.parent
-        / "prompts"
-        / "log_analyzer_prompt.txt"
-    )
 
-    if not prompt_file.exists():
-        raise FileNotFoundError(
-            f"Prompt file not found: {prompt_file}"
-        )
-
-    return prompt_file.read_text(encoding="utf-8")
+def get_bucket():
+    """
+    Return the configured GCS bucket.
+    """
+    logger.debug(f"Accessing bucket: {LOG_BUCKET}")
+    return storage_client.bucket(LOG_BUCKET)
 
 
 def read_log_file() -> str:
+    """
+    Read the log file from Cloud Storage.
+    """
+    logger.info(f"Downloading log file from GCS path: gs://{LOG_BUCKET}/{LOG_FILE}")
+    try:
+        blob = get_bucket().blob(LOG_FILE)
+        log_content = blob.download_as_text()
+        logger.info(f"Successfully downloaded log file. Total character length: {len(log_content)}")
+        return log_content
+    except Exception as e:
+        logger.error(f"Failed to read log file gs://{LOG_BUCKET}/{LOG_FILE}: {str(e)}", exc_info=True)
+        raise
 
-    client = storage.Client()
 
-    bucket = client.bucket(os.environ["LOG_BUCKET"])
+def upload_html_report(response: str) -> dict:
+    """
+    Upload the generated HTML report to Cloud Storage.
+    """
+    gcs_uri = f"gs://{LOG_BUCKET}/{REPORT_FILE}"
+    logger.info(f"Uploading generated HTML report to GCS path: {gcs_uri}")
+    
+    try:
+        blob = get_bucket().blob(REPORT_FILE)
+        blob.upload_from_string(
+            response,
+            content_type="text/html",
+        )
+        logger.info("HTML report successfully uploaded to GCS.")
+        return {
+            "status": "SUCCESS",
+            "report_name": REPORT_FILE,
+            "gcs_uri": gcs_uri,
+        }
+    except Exception as e:
+        logger.error(f"Failed to upload HTML report to {gcs_uri}: {str(e)}", exc_info=True)
+        raise
 
-    blob = bucket.blob("logs/log.txt")
 
-    return blob.download_as_text()
-
-
-def upload_html_report(html: str) -> dict:
-
-    client = storage.Client()
-
-    bucket = client.bucket(os.environ["LOG_BUCKET"])
-
-    report_name = "reports/log_analysis_report.html"
-
-    blob = bucket.blob(report_name)
-
-    blob.upload_from_string(
-        html,
-        content_type="text/html",
+def get_genai_client() -> genai.Client:
+    """
+    Create a Vertex AI Gemini client.
+    """
+    logger.debug(f"Initializing genai.Client with Vertex AI config (Project: {PROJECT_ID}, Location: {LOCATION})")
+    return genai.Client(
+        vertexai=True,
+        project=PROJECT_ID,
+        location=LOCATION,
     )
-
-    return {
-        "status": "SUCCESS",
-        "report_name": report_name,
-        "gcs_uri": f"gs://{bucket.name}/{report_name}",
-    }
 
 
 def analyze_log_with_gemini() -> dict:
-
-    log_text = read_log_file()
-
-    prompt_template = load_prompt_template()
-
-    prompt = prompt_template.format(log_text=log_text)
-
-    client = genai.Client()
-
-    response = client.models.generate_content(
-        model=os.environ["MODEL_NAME"],
-        contents=prompt,
-    )
-
-    html = response.text
-
-    result = upload_html_report(html)
-
-    return result
+    """
+    Analyze Cloud Run logs using Gemini and upload the HTML report.
+    """
+    logger.info("Starting Cloud Run log analysis pipeline via Gemini.")
+    
+    try:
+        # Step 1: Read and format prompt
+        log_data = read_log_file()
+        prompt_text = load_prompt_template().format(log_txt=log_data)
+        
+        # Step 2: Query Gemini
+        logger.info(f"Sending analysis request to Gemini model: {GEMINI_MODEL}")
+        client = get_genai_client()
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt_text,
+        )
+        logger.info("Received successful generation response from Gemini.")
+        
+        # Step 3: Upload results
+        result = upload_html_report(response.text)
+        logger.info("Log analysis pipeline execution finished successfully.")
+        return result
+        
+    except Exception as e:
+        logger.critical(f"Log analysis pipeline failed to complete: {str(e)}", exc_info=True)
+        raise
