@@ -30,51 +30,24 @@ logger.info("Using Gemini model: %s", MODEL)
 logger.info("A2UI enabled: %s", a2ui_enabled)
 
 from google.adk.agents import LlmAgent
-from google.adk.tools.agent_tool import AgentTool
+from google.adk.tools import google_search
 
-from a2ui.adk.send_a2ui_to_client_toolset import SendA2uiToClientToolset
-from a2ui.schema.manager import A2uiSchemaManager
-from a2ui.basic_catalog.provider import BasicCatalog
+instruction = os.getenv("GCP_EXPERT_PROMPT")
 
-from .sub_agents.gcp_expert import gcp_expert_agent
-from .a2ui_utils import a2ui_callback, get_instruction
+logger.info("Creating gcp_expert_agent agent")
 
-logger.info("Initializing A2UI Schema Manager")
-
-schema_manager = A2uiSchemaManager(
-    version="0.8",
-    catalogs=[BasicCatalog.get_config("0.8")],
-)
-
-a2ui_catalog = schema_manager.get_selected_catalog()
-
-a2ui_toolset = SendA2uiToClientToolset(
-    a2ui_enabled=True,
-    a2ui_catalog=a2ui_catalog,
-    a2ui_examples=schema_manager.load_examples(a2ui_catalog),
-)
-
-logger.info("Generating coordinator instruction")
-
-instruction = get_instruction(a2ui_enabled, schema_manager)
-
-logger.info("Creating GCP Coordinator agent")
-
-gcp_coordinator = LlmAgent(
-    name="gcp_coordinator",
+gcp_expert_agent = LlmAgent(
+    name="gcp_expert_agent",
     model=MODEL,
     description=(
-        "Coordinates Google Cloud architecture, modernization, "
-        "cost optimization, and best practice recommendations."
+        "Enterprise-grade GCP Principal Cloud Architect assistant designed to diagnose complex infrastructure issues, "
+        "optimize networking topologies, audit IAM permissions, and "
+        "provide production-ready gcloud and Terraform configurations."
     ),
     instruction=instruction,
-    tools=[
-        AgentTool(agent=gcp_expert_agent),
-        a2ui_toolset,
-    ],
-    after_model_callback=a2ui_callback if a2ui_enabled else None,
+    tools=[google_search],
 )
 
-logger.info("GCP Coordinator agent initialized successfully.")
+logger.info("gcp_expert_agent agent initialized successfully.")
 
-root_agent = gcp_coordinator
+root_agent = gcp_expert_agent
